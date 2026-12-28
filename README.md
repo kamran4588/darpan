@@ -4,9 +4,11 @@
 
 *Refusing to hide what the numbers leave out.*
 
-[Watch the 2-minute demo](docs/darpan-demo.mp4)
+## Demo video
 
-![Darpan home overview](docs/screenshots/home.png)
+[![Darpan demo: click to watch the full video with sound](docs/darpan-demo.gif)](docs/darpan-demo.mp4)
+
+*Silent preview. Click it for the full video: 2 minutes, Hindi voice, English captions.*
 
 ## The problem
 
@@ -21,6 +23,8 @@ So a woman struggles to find her rights, and an NGO struggles to find its eviden
 ## The solution
 
 One set of sourced data, with two views.
+
+![Darpan home overview](docs/screenshots/home.png)
 
 | Personal View (no login) | NGO Workspace |
 |---|---|
@@ -102,6 +106,7 @@ The **Sources** page in the app lists the exact tables, and the figures that cou
 
 - **Product design and prototype:** Mohammad Kamran Siddiqui
 - **Early research and poster:** Group 22
+- **Demo video voice:** made with ElevenLabs
 
 The app was built in December 2026, before it was added to this repository, so the first commit contains the finished prototype.
 
