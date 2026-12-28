@@ -13,9 +13,9 @@ It opens in the browser, with no login. To see the NGO side, press **NGO access*
 
 ## Demo video
 
-[![Darpan demo: click to watch the full video with sound](docs/darpan-demo.gif)](docs/darpan-demo.mp4)
+[![Darpan demo: click to watch the full video with sound](docs/darpan-demo.gif)](https://kamran4588.github.io/darpan/demo.mp4)
 
-*Silent preview. Click it for the full video: 2 minutes, Hindi voice, English captions.*
+**[Watch the full video with sound](https://kamran4588.github.io/darpan/demo.mp4)** (2 minutes, Hindi voice, English captions). The picture above is a silent preview.
 
 ## The problem
 
