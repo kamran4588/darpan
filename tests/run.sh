@@ -8,9 +8,20 @@ B="${BROWSER_PATH:-}"; for b in "/c/Program Files (x86)/Microsoft/Edge/Applicati
 [ -n "$B" ] || { echo "No Edge or Chrome found. Set BROWSER_PATH."; exit 1; }
 [ -f dist/index.html ] || { echo "Run npm run build first."; exit 1; }
 PY=$(command -v python3 || command -v python); "$PY" tests/make.py || exit 1
-TMP=$(mktemp -d); trap 'rm -rf -- "$TMP"' EXIT; URL="file://$(win "$PWD" | sed 's/ /%20/g; s#^\([A-Za-z]:\)#/\1#')/tests/built.html"
-one() { IFS=: read -r suite size <<< "$1"; d=$(mktemp -d "$TMP/p.XXXXXX"); r=$(timeout 170 "$B" --headless=new --force-prefers-reduced-motion --disable-gpu --no-first-run --disable-ipc-flooding-protection --user-data-dir="$(win "$d")" --window-size="$size" --virtual-time-budget=240000 --dump-dom "$URL?s=$suite" 2>/dev/null | grep -oE '#WJIRES#.*#WJIEND#' | sed 's/#WJI[A-Z]*#//g;s/&gt;/>/g;s/&lt;/</g;s/&amp;/\&/g'); echo "${r:-{\"suite\":\"$suite\",\"out\":\"NO RESULT\"\}}" > "$TMP/$suite-${size%,*}.json"; }
-export -f one win; export B URL TMP
+TMP=$(mktemp -d); URL="file://$(win "$PWD" | sed 's/ /%20/g; s#^\([A-Za-z]:\)#/\1#')/tests/built.html"
+drop() { for _ in 1 2 3 4; do rm -rf -- "$1" 2>/dev/null && return; sleep 1; done; }
+trap 'drop "$TMP"' EXIT
+# A browser now and then hangs at the start, so a suite that gives no answer in 50 seconds is tried once more.
+one() {
+  IFS=: read -r suite size <<< "$1"; r=
+  for _ in 1 2; do
+    d=$(mktemp -d "$TMP/p.XXXXXX")
+    r=$(timeout -k 5 50 "$B" --headless=new --force-prefers-reduced-motion --disable-gpu --no-first-run --disable-ipc-flooding-protection --user-data-dir="$(win "$d")" --window-size="$size" --virtual-time-budget=240000 --dump-dom "$URL?s=$suite" 2>/dev/null | grep -oE '#WJIRES#.*#WJIEND#' | sed 's/#WJI[A-Z]*#//g;s/&gt;/>/g;s/&lt;/</g;s/&amp;/\&/g')
+    drop "$d"; [ -n "$r" ] && break
+  done
+  echo "${r:-{\"suite\":\"$suite\",\"out\":\"NO RESULT\"\}}" > "$TMP/$suite-${size%,*}.json"
+}
+export -f one win drop; export B URL TMP
 [ $# -gt 0 ] || set -- flowA:1546,817 flowB:1546,817 ai:1546,817 team:1546,817 modes:1546,817 local:1546,817
 printf '%s\n' "$@" | xargs -P "${JOBS:-2}" -I{} bash -c 'one "{}"'
 "$PY" - "$(win "$TMP")" <<'PYEOF'
