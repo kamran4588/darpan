@@ -1,4 +1,7 @@
-<img src="docs/logo-wordmark.svg" alt="Darpan" height="44">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-wordmark-white.svg">
+  <img src="docs/logo-wordmark.svg" alt="Darpan" height="44">
+</picture>
 
 **Darpan (दर्पण, "mirror") turns India's scattered crime and legal records on violence against women into one dashboard, for citizens and for women's rights NGOs.**
 
