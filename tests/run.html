@@ -1,0 +1,42 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Test run</title><script>
+const suite = new URLSearchParams(location.search).get('s'), shotName = new URLSearchParams(location.search).get('n') || ''
+/* The older checks are about the NGO workspace, so they start signed in to the demo NGO. The new ones start as a guest. */
+/* The real password hash takes about half a second on purpose. The test clock runs ahead of it, so here it does less work. */
+if (suite === 'modes') { const f = SubtleCrypto.prototype.deriveBits; SubtleCrypto.prototype.deriveBits = function (a, k, n) { window.__rounds = a.iterations; return f.call(this, { ...a, iterations: 500 }, k, n) } }
+if (suite === 'modes') try {
+  const now = Date.now()
+  localStorage.setItem('wji2.notes', JSON.stringify([{ id: 'n1', title: 'SECRET-NOTE', html: '<p>SECRET-NOTE text</p>', rev: 0, report: null, nodes: [], links: [], files: [] }])); localStorage.setItem('wji2.noteId', '"n1"')
+  localStorage.setItem('wji2.team.logs', JSON.stringify({ l1: { st: 'BR', place: 'SECRET-LOG', kind: 'police', at: now, note: 'SECRET-LOG', by: 'me', xy: [150, 130] } })); localStorage.setItem('wji2.team.centres', JSON.stringify({ c1: { st: 'BR', place: 'SECRET-SHELTER', kind: 'shelter', status: 'active', at: now, by: 'me', xy: [200, 130] } })); localStorage.setItem('wji2.team.chat', JSON.stringify({ x: { ch: 'weekly-sync', by: 'me', week: 1, msgs: [{ id: 'm1', at: now, text: 'SECRET-CHAT' }] } }))
+} catch {}
+window.__ngo = '{"id":"demo-meera","ws":"ngo"}'
+if (suite !== 'modes' && suite !== 'citizen' && suite !== 'phonep' && !shotName.startsWith('p_')) try { localStorage.setItem('wji2.session', __ngo) } catch {}
+if (suite === 'ai') {
+  window.__sent = []; window.__saved = []
+  const sample = async (p, o) => { __sent.push(p); await new Promise(r => setTimeout(r, 30)); if (window.__fail) throw { code: window.__fail }; return { text: 'Edited note.' } }
+  sample.json = async p => { __sent.push(p); await new Promise(r => setTimeout(r, 30)); if (window.__fail) throw { code: window.__fail }; if (p.includes('{"links"')) return { links: [{ from: 0, to: 1, tag: 'barrier' }, { from: 0, to: 9, tag: 'causes' }] }; return { title: 'Rajasthan: women are being sent home', context: 'FIRs fell 19.6% in a year. [1]', chains: ['Chain 1. Rajasthan registered 36,563 cases in 2024. [1] About 4,242 women were affected.'], communities: [], law: ['A wife aged 18 or over cannot file a rape case. [2]'], plan: ['Fund two paralegals in Jaipur.'] } }
+  window.claude = { use: async n => (n === 'sample' ? sample : n === 'downloads' ? { save: async r => { __saved.push(r); return { status: 'saved' } } } : null) }
+}
+
+/* A small stand-in for the shared page: one database and one file store, used by two people at once. */
+if (suite === 'team') {
+  const docs = new Map(), subs = new Set(), blobs = new Map(), frozen = o => { if (o && typeof o === 'object') { Object.values(o).forEach(frozen); Object.freeze(o) } return o }, copy = d => frozen(JSON.parse(JSON.stringify(d)))
+  const people = { u_asha: 'Asha Rao', u_bina: 'Bina Das', u_guest: 'Chitra Nair' }, snap = (p, id) => ({ id, exists: docs.has(p), data: () => docs.get(p) })
+  const tell = c => subs.forEach(s => { if (s.c === c) { const now = [...docs.keys()].filter(k => k.startsWith(c + '/')).map(k => { const d = docs.get(k); return { id: k.slice(c.length + 1), exists: true, data: () => d } }); setTimeout(() => { if (subs.has(s)) s.ok({ docs: now, metadata: { fromCache: false } }) }, 15 + window.__late) } })
+  window.__late = 0
+  const seat = (id, may) => {
+    const check = p => { if (p.split('/').length % 2 || !/^[\w.~:@+/-]+$/.test(p)) throw { code: 'invalid_argument', message: 'bad path ' + p }; if (!may) throw { code: 'invalid_argument', message: 'read only' }; if (window.__break) throw { code: window.__break } }
+    const db = { doc: p => ({ set: async d => { await new Promise(r => setTimeout(r, 10)); check(p); if (JSON.stringify(d).length > 262144) throw { code: 'invalid_argument' }; docs.set(p, copy(d)); tell(p.split('/')[0]) }, delete: async () => { check(p); docs.delete(p); tell(p.split('/')[0]) }, get: async () => snap(p, p.split('/').at(-1)) }), collection: c => ({ limit: () => ({ onSnapshot: ok => { const s = { c, ok }; subs.add(s); tell(c); return () => subs.delete(s) } }) }) }
+    const user = { id: async () => id, can: async () => may, profiles: async ids => Object.fromEntries(ids.filter(i => people[i]).map(i => [i, { name: people[i] }])) }
+    const assets = { upload: async (b, o) => { if (o.type === 'text/csv' && window.__nocsv) throw { code: 'unsupported_type', message: 'This page cannot keep that file type.' }; const i = 'a' + (blobs.size + 1); blobs.set(i, o.type); return { id: i } }, delete: async i => { blobs.delete(i) } }
+    return { use: async n => (n === 'db' ? db : n === 'user' ? user : n === 'assets' ? (may ? assets : null) : null) }
+  }
+  window.__subs = subs; window.__docs = docs; window.__blobs = blobs; window.__seat = seat; window.claude = seat('u_asha', true)
+}
+</script></head><body><div id="root"></div><script type="module">
+import '/src/main.tsx'
+const load = f => new Promise((r, x) => { const s = document.createElement('script'); s.src = '/tests/' + f; s.onload = r; s.onerror = x; document.head.append(s) })
+const errs = []; addEventListener('error', e => errs.push(e.message)); addEventListener('unhandledrejection', e => errs.push(String(e.reason)))
+await new Promise(r => setTimeout(r, 600)); await load(['audit', 'phone', 'citizen', 'phonep'].includes(suite) ? 'sweep.js' : suite === 'measure' ? 'measure.js' : suite === 'words' ? 'words.js' : 'flow.js'); if (suite === 'flowB') await load('docx.js'); if (suite === 'shot' || suite === 'probe') await load('shots.js')
+let out; try { out = await window['__' + suite](+new URLSearchParams(location.search).get('p')) } catch (e) { out = 'FAIL ' + e.stack.split('\n').slice(0, 3).map(l => l.trim().slice(-70)).join(' ') + ' done ' + JSON.stringify(Object.entries(window.__R || {}).slice(-3)) + JSON.stringify(Object.entries(window.__R || {}).filter(([, v]) => v === false || v.length)) }
+const p = document.createElement('script'); p.type = 'text/plain'; p.id = 'result'; p.textContent = '#WJI' + 'RES#' + JSON.stringify({ suite, width: innerWidth, height: innerHeight, errs, out }) + '#WJI' + 'END#'; document.body.append(p)
+</script></body></html>

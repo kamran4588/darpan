@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Darpan">
+  <title>Darpan</title>
+  <path fill="#111827" d="M7 3h5a4 4 0 0 1 4 4h-2a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2v2a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z"/>
+  <path fill="#111827" d="M17 21h-5a4 4 0 0 1-4-4h2a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2V8a4 4 0 0 1 4 4v5a4 4 0 0 1-4 4Z"/>
+  <path fill="#2563EB" d="M12 8h4v4a4 4 0 0 1-4 4H8v-4a4 4 0 0 1 4-4Z"/>
+</svg>

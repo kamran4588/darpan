@@ -1,0 +1,32 @@
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Check, ChevronDown, ChevronsUpDown, Ellipsis, Search } from 'lucide-react'
+
+/* n: quiet text on the right. tile: two-letter mark. group: options with the same group sit together, split by a line. */
+export interface Opt { v: string; l: string; n?: string; icon?: ReactNode; tile?: string; group?: string }
+export interface Act { l: string; icon: ReactNode; run: () => void; off?: boolean }
+interface Props { value?: string; onChange?: (v: string) => void; options?: Opt[]; acts?: Act[]; label: string; icon?: ReactNode; holder?: string; block?: boolean; align?: 'left' | 'right'; set?: boolean; bare?: boolean; dots?: boolean; updown?: boolean; wide?: number }
+type Row = { k: string; l: string; n?: string; icon?: ReactNode; tile?: string; group?: string; opt?: Opt; act?: Act }
+export default function Drop({ value, onChange, options = [], acts = [], label, icon, holder, block, align = 'left', set, bare, dots, updown, wide }: Props) {
+  const id = useId(), btn = useRef<HTMLButtonElement>(null), pop = useRef<HTMLDivElement>(null), inp = useRef<HTMLInputElement>(null), typed = useRef({ s: '', t: 0 })
+  const [open, setOpen] = useState(false), [q, setQ] = useState(''), [at, setAt] = useState(0), [box, setBox] = useState({ left: 0, top: 0, width: 220, max: 320, up: false })
+  const find = options.length > 10, menu = !options.length, cur = options.find(o => o.v === value)
+  const list = useMemo<Row[]>(() => { const t = q.trim().toLowerCase(), o = t ? options.filter(o => o.l.toLowerCase().includes(t)).sort((a, b) => +!a.l.toLowerCase().startsWith(t) - +!b.l.toLowerCase().startsWith(t)) : options; return [...o.map(x => ({ k: x.v || '-', l: x.l, n: x.n, icon: x.icon, tile: x.tile, group: t ? undefined : x.group, opt: x })), ...(t ? [] : acts.map(x => ({ k: `act-${x.l}`, l: x.l, icon: x.icon, group: menu ? undefined : 'acts', act: x })))] }, [q, options, acts])
+  const seat = () => { const r = btn.current!.getBoundingClientRect(), width = Math.max(r.width, wide || (find ? 264 : 212)), below = innerHeight - r.bottom - 14, above = r.top - 14, up = below < 250 && above > below; setBox({ width, up, max: Math.min(364, up ? above : below), top: up ? r.top - 6 : r.bottom + 6, left: Math.max(8, Math.min(align === 'right' ? r.right - width : r.left, innerWidth - width - 8)) }) }
+  const show = () => { seat(); setQ(''); setAt(Math.max(0, options.findIndex(o => o.v === value))); setOpen(true) }
+  const hide = (back = true) => { setOpen(false); if (back) btn.current?.focus() }
+  const pick = (r?: Row) => { if (!r || r.act?.off) return; hide(); if (r.act) r.act.run(); else if (r.opt!.v !== value) onChange?.(r.opt!.v) }
+  useLayoutEffect(() => { if (open) (find ? inp.current : pop.current)?.focus() }, [open])
+  useEffect(() => { if (!open) return; const away = (e: PointerEvent) => { if (!pop.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) hide(false) }, roll = (e: Event) => { if (!pop.current?.contains(e.target as Node)) seat() }, shut = () => hide(false); document.addEventListener('pointerdown', away, true); document.addEventListener('scroll', roll, true); addEventListener('resize', shut); return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('scroll', roll, true); removeEventListener('resize', shut) } }, [open])
+  useEffect(() => { if (open) pop.current?.querySelector('[data-on]')?.scrollIntoView({ block: 'nearest' }) }, [at, open])
+  const keys = (e: React.KeyboardEvent) => {
+    e.stopPropagation(); const n = list.length, go = (i: number) => { e.preventDefault(); if (n) setAt((i + n) % n) }
+    if (e.key === 'ArrowDown') go(at + 1); else if (e.key === 'ArrowUp') go(at - 1); else if (e.key === 'Home' && !find) go(0); else if (e.key === 'End' && !find) go(n - 1)
+    else if (e.key === 'Enter' || (e.key === ' ' && !find)) { e.preventDefault(); pick(list[at]) } else if (e.key === 'Escape') { e.preventDefault(); e.nativeEvent.stopImmediatePropagation(); hide() } else if (e.key === 'Tab') { e.preventDefault(); hide() }
+    else if (!find && e.key.length === 1) { const now = Date.now(), t = typed.current; t.s = now - t.t > 700 ? e.key : t.s + e.key; t.t = now; const i = list.findIndex(o => o.l.toLowerCase().startsWith(t.s.toLowerCase())); if (i >= 0) setAt(i) }
+  }
+  return <><button ref={btn} type="button" className={dots ? 'icon' : 'drop' + (block ? ' block' : '') + (set ? ' set' : '') + (bare ? ' bare' : '')} aria-haspopup={menu ? 'menu' : 'listbox'} aria-expanded={open} aria-label={menu ? label : `${label}: ${cur?.l || holder || 'none'}`} onClick={e => { if (dots) e.stopPropagation(); open ? hide() : show() }} onKeyDown={e => { if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); show() } }}>{dots ? <Ellipsis size={16} strokeWidth={1.5} /> : <>{icon ?? cur?.icon}<span>{(cur && (cur.v || !holder) ? cur.l : holder) || cur?.l || label}</span>{updown ? <ChevronsUpDown size={16} strokeWidth={1.5} /> : <ChevronDown size={14} strokeWidth={1.5} />}</>}</button>
+    {open && createPortal(<div ref={pop} onClick={e => e.stopPropagation()} className={'pop' + (box.up ? ' up' : '')} tabIndex={-1} onKeyDown={keys} style={{ left: box.left, top: box.top, width: box.width, maxHeight: box.max }}>
+      {find && <label className="pf"><Search size={14} strokeWidth={1.5} /><input ref={inp} value={q} onChange={e => { setQ(e.target.value); setAt(0) }} placeholder="Search" aria-label={`Search ${label.toLowerCase()}`} aria-controls={id} aria-activedescendant={list[at] ? `${id}-${at}` : undefined} role="combobox" aria-expanded="true" /></label>}
+      <ul id={id} role={menu ? 'menu' : 'listbox'} aria-label={label}>{list.map((o, i) => <Fragment key={o.k}>{i > 0 && o.group !== list[i - 1].group && <li className="cut" role="presentation" />}<li id={`${id}-${i}`} role={menu ? 'menuitem' : 'option'} aria-disabled={o.act?.off || undefined} aria-selected={menu ? undefined : !!o.opt && o.opt.v === value} data-on={i === at ? '' : undefined} onPointerMove={() => i !== at && setAt(i)} onClick={() => pick(o)}>{o.tile ? <i className="tile" aria-hidden="true">{o.tile}</i> : o.icon}<span>{o.l}</span>{o.n && <em>{o.n}</em>}{o.opt && o.opt.v === value && <Check size={14} strokeWidth={1.5} />}</li></Fragment>)}{!list.length && <li className="no">No match for “{q}”</li>}</ul></div>, document.body)}</>
+}
