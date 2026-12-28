@@ -4,6 +4,10 @@
 
 *Refusing to hide what the numbers leave out.*
 
+## [Try Darpan live →](https://kamran4588.github.io/darpan/)
+
+It opens in the browser, with no login. To see the NGO side, press **NGO access**, then **Demo: NGO account**.
+
 ## Demo video
 
 [![Darpan demo: click to watch the full video with sound](docs/darpan-demo.gif)](docs/darpan-demo.mp4)
@@ -50,9 +54,7 @@ npm run dev       # opens a local copy
 npm run build     # writes one self-contained file: dist/index.html
 ```
 
-`dist/index.html` works on any static host, or by opening the file.
-
-To try the NGO workspace, press **NGO access**, then **Demo: NGO account**.
+`dist/index.html` works on any static host, or by opening the file. `npm run deploy` builds it and updates the [live app](https://kamran4588.github.io/darpan/) on GitHub Pages.
 
 ### Tests
 
